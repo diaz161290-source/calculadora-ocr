@@ -1,95 +1,100 @@
-// Variables de elementos HTML
 const video = document.getElementById('video');
 const canvas = document.getElementById('canvas');
 const btnCapturar = document.getElementById('btn-capturar');
-const btnSumar = document.getElementById('btn-sumar');
-const btnRestar = document.getElementById('btn-restar');
-const btnReset = document.getElementById('btn-reset');
-const txtDetectado = document.getElementById('numero-detectado');
-const txtAcumulado = document.getElementById('valor-acumulado');
+const btnGuardar = document.getElementById('btn-guardar');
+const inputAnterior = document.getElementById('lectura-anterior');
+const inputActual = document.getElementById('lectura-actual');
+const txtConsumo = document.getElementById('consumo-total');
+const historialContenedor = document.getElementById('historial');
 
-// Variables de estado del negocio
-let valorAcumulado = 0;
-let ultimoNumeroDetectado = null;
+// Mostrar fecha actual
+document.getElementById('fecha-actual').innerText = new Date().toLocaleDateString('es-ES', { 
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+});
 
-// 1. Encender la cámara automáticamente al cargar la página
-navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-    .then(stream => {
-        video.srcObject = stream;
-    })
-    .catch(err => {
-        console.error("Error al acceder a la cámara: ", err);
-        alert("No se pudo acceder a la cámara. Asegúrate de dar permisos.");
-    });
+// 1. Inicializar Cámara
+navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then(stream => video.srcObject = stream)
+    .catch(err => alert("Error de cámara: " + err));
 
-// 2. Evento para capturar la fotografía y procesar OCR
+// 2. Proceso de Captura y OCR
 btnCapturar.addEventListener('click', async () => {
     btnCapturar.disabled = true;
-    txtDetectado.innerText = "Procesando imagen (Espere)...";
+    btnCapturar.innerText = "⚡ PROCESANDO...";
     
-    // Configurar tamaño del canvas igual al video
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
-    
-    // Dibujar el frame actual del video en el canvas (foto invisible)
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
-    // Obtener la imagen en formato Base64
-    const dataURL = canvas.toDataURL('image/jpeg');
+    ctx.drawImage(video, 0, 0);
 
     try {
-        // Ejecutar Tesseract.js enfocado solo en números (whitelist)
+        const dataURL = canvas.toDataURL('image/jpeg');
         const result = await Tesseract.recognize(dataURL, 'eng', {
-            tessedit_char_whitelist: '0123456789' 
+            tessedit_char_whitelist: '0123456789'
         });
 
-        // Limpiar el texto para asegurarnos que solo queden números
-        const textoLimpio = result.data.text.replace(/[^0-9]/g, '');
-
-        if (textoLimpio) {
-            ultimoNumeroDetectado = parseInt(textoLimpio, 10);
-            txtDetectado.innerText = ultimoNumeroDetectado;
-            // Activar botones de operación
-            btnSumar.disabled = false;
-            btnRestar.disabled = false;
+        const numeroLimpio = result.data.text.replace(/[^0-9]/g, '');
+        
+        if (numeroLimpio) {
+            inputActual.value = parseInt(numeroLimpio, 10);
+            calcularConsumo();
         } else {
-            txtDetectado.innerText = "No se detectaron números.";
-            ultimoNumeroDetectado = null;
+            alert("No se pudo leer el número. Intente de nuevo o escriba manualmente.");
         }
     } catch (error) {
         console.error(error);
-        txtDetectado.innerText = "Error en el escaneo.";
     } finally {
         btnCapturar.disabled = false;
+        btnCapturar.innerText = "📸 ESCANEAR MEDIDOR";
     }
 });
 
-// 3. Lógica matemática de los botones
-btnSumar.addEventListener('click', () => {
-    if (ultimoNumeroDetectado !== null) {
-        valorAcumulado += ultimoNumeroDetectado;
-        actualizarInterfaz();
+// 3. Lógica de Cálculo
+function calcularConsumo() {
+    const anterior = parseFloat(inputAnterior.value) || 0;
+    const actual = parseFloat(inputActual.value) || 0;
+    const consumo = actual - anterior;
+
+    txtConsumo.innerText = consumo;
+
+    if (consumo < 0) {
+        txtConsumo.classList.add('text-red-500');
+        btnGuardar.disabled = true;
+    } else {
+        txtConsumo.classList.remove('text-red-500');
+        btnGuardar.disabled = actual <= 0;
     }
+}
+
+// Escuchar cambios manuales
+inputActual.addEventListener('input', calcularConsumo);
+inputAnterior.addEventListener('input', calcularConsumo);
+
+// 4. Guardar Registro
+btnGuardar.addEventListener('click', () => {
+    const registro = {
+        fecha: new Date().toLocaleTimeString(),
+        anterior: inputAnterior.value,
+        actual: inputActual.value,
+        consumo: txtConsumo.innerText
+    };
+
+    agregarAlHistorial(registro);
+    
+    // Preparar para la siguiente lectura
+    inputAnterior.value = inputActual.value;
+    inputActual.value = "";
+    txtConsumo.innerText = "0";
+    btnGuardar.disabled = true;
 });
 
-btnRestar.addEventListener('click', () => {
-    if (ultimoNumeroDetectado !== null) {
-        valorAcumulado -= ultimoNumeroDetectado;
-        actualizarInterfaz();
-    }
-});
-
-btnReset.addEventListener('click', () => {
-    valorAcumulado = 0;
-    ultimoNumeroDetectado = null;
-    txtDetectado.innerText = "---";
-    actualizarInterfaz();
-});
-
-function actualizarInterfaz() {
-    txtAcumulado.innerText = valorAcumulado;
-    // Deshabilitar botones hasta que se tome una nueva foto
-    btnSumar.disabled = true;
-    btnRestar.disabled = true;
+function agregarAlHistorial(reg) {
+    const item = document.createElement('div');
+    item.className = "bg-slate-800 p-3 rounded-lg flex justify-between border-l-4 border-green-500";
+    item.innerHTML = `
+        <span>${reg.fecha}</span>
+        <span class="font-mono">Ant: ${reg.anterior} | Act: ${reg.actual}</span>
+        <span class="font-bold text-blue-400">${reg.consumo} m³</span>
+    `;
+    historialContenedor.prepend(item);
 }

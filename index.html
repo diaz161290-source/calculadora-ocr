@@ -3,52 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Captura y Operación OCR</title>
+    <title>Sistema de Lectura de Agua</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col items-center p-4">
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 font-sans">
 
-    <main class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-6">
-        <h1 class="text-2xl font-bold text-center text-blue-600">Calculadora OCR</h1>
+    <main class="max-w-md mx-auto space-y-4">
+        <!-- Encabezado -->
+        <header class="text-center py-2">
+            <h1 class="text-xl font-bold text-blue-400 uppercase tracking-wider">Registro de Medidores</h1>
+            <p class="text-xs text-slate-400" id="fecha-actual"></p>
+        </header>
 
-        <div class="relative bg-black rounded-lg overflow-hidden aspect-video flex items-center justify-center">
-            <video id="video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <!-- Visor de Cámara -->
+        <div class="relative bg-black rounded-3xl overflow-hidden border-2 border-slate-700 shadow-2xl aspect-[4/3]">
+            <video id="video" autoplay playsinline class="w-full h-full object-cover opacity-80"></video>
             <canvas id="canvas" class="hidden"></canvas>
-        </div>
-
-        <div class="flex justify-center">
-            <button id="btn-capturar" class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-full shadow-md transition w-full">
-                📸 Tomar Foto
-            </button>
-        </div>
-
-        <div class="bg-gray-50 p-4 rounded-xl space-y-3">
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Último número detectado:</p>
-                <p id="numero-detectado" class="text-2xl font-black text-gray-800">---</p>
+            <!-- Guía de enfoque -->
+            <div class="absolute inset-0 border-[40px] border-black/40 pointer-events-none flex items-center justify-center">
+                <div class="w-full h-16 border-2 border-dashed border-blue-500/50 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.5)]"></div>
             </div>
-            
-            <hr class="border-gray-200">
-
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Valor Acumulado (Memoria):</p>
-                <p id="valor-acumulado" class="text-3xl font-black text-green-600">0</p>
+            <div class="absolute bottom-2 left-0 right-0 text-center">
+                <span class="text-[10px] bg-black/60 px-2 py-1 rounded text-blue-300">Alinee los números en el recuadro</span>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
-            <button id="btn-sumar" disabled class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl disabled:opacity-50 transition">
-                ➕ Sumar
-            </button>
-            <button id="btn-restar" disabled class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl disabled:opacity-50 transition">
-                ➖ Restar
-            </button>
-        </div>
-        
-        <button id="btn-reset" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium py-2 rounded-xl transition text-sm">
-            Limpiar Memoria
+        <!-- Acción Principal -->
+        <button id="btn-capturar" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold py-4 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-3">
+            <span>📸 ESCANEAR MEDIDOR</span>
         </button>
+
+        <!-- Formulario de Datos -->
+        <section class="bg-slate-800 rounded-3xl p-5 border border-slate-700 shadow-xl space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Lectura Anterior</label>
+                    <input type="number" id="lectura-anterior" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xl font-mono text-slate-300">
+                </div>
+                <div>
+                    <label class="text-[10px] uppercase font-bold text-blue-400 tracking-widest">Lectura Actual</label>
+                    <input type="number" id="lectura-actual" placeholder="----" class="w-full bg-slate-900 border border-blue-500/50 rounded-lg p-2 text-xl font-mono text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+
+            <div class="bg-blue-900/20 border border-blue-500/20 rounded-2xl p-4 flex justify-between items-center">
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-blue-400">Consumo del Periodo</p>
+                    <p class="text-3xl font-black text-white"><span id="consumo-total">0</span> <small class="text-sm font-normal text-slate-400">m³</small></p>
+                </div>
+                <div id="status-icon" class="text-slate-600 italic text-sm">Esperando lectura...</div>
+            </div>
+
+            <button id="btn-guardar" disabled class="w-full bg-green-600 disabled:bg-slate-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-all">
+                ✅ GUARDAR REGISTRO
+            </button>
+        </section>
+
+        <!-- Historial Simple -->
+        <div class="pt-2">
+            <h3 class="text-[10px] uppercase font-bold text-slate-500 mb-2 tracking-widest text-center">Últimos Registros</h3>
+            <div id="historial" class="space-y-2 text-xs">
+                <!-- Se llenará dinámicamente -->
+            </div>
+        </div>
     </main>
 
     <script src="app.js"></script>
