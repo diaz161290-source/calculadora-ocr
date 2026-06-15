@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Captura y Operación OCR</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center p-4">
+
+    <main class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-6">
+        <h1 class="text-2xl font-bold text-center text-blue-600">Calculadora OCR</h1>
+
+        <div class="relative bg-black rounded-lg overflow-hidden aspect-video flex items-center justify-center">
+            <video id="video" autoplay playsinline class="w-full h-full object-cover"></video>
+            <canvas id="canvas" class="hidden"></canvas>
+        </div>
+
+        <div class="flex justify-center">
+            <button id="btn-capturar" class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-full shadow-md transition w-full">
+                📸 Tomar Foto
+            </button>
+        </div>
+
+        <div class="bg-gray-50 p-4 rounded-xl space-y-3">
+            <div>
+                <p class="text-sm text-gray-500 font-medium">Último número detectado:</p>
+                <p id="numero-detectado" class="text-2xl font-black text-gray-800">---</p>
+            </div>
+            
+            <hr class="border-gray-200">
+
+            <div>
+                <p class="text-sm text-gray-500 font-medium">Valor Acumulado (Memoria):</p>
+                <p id="valor-acumulado" class="text-3xl font-black text-green-600">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <button id="btn-sumar" disabled class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl disabled:opacity-50 transition">
+                ➕ Sumar
+            </button>
+            <button id="btn-restar" disabled class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl disabled:opacity-50 transition">
+                ➖ Restar
+            </button>
+        </div>
+        
+        <button id="btn-reset" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium py-2 rounded-xl transition text-sm">
+            Limpiar Memoria
+        </button>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
